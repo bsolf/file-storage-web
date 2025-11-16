@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>File Storage</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; }
+    h2 { text-align: center; }
+    #fileList a { display: block; margin: 6px 0; text-decoration: none; color: blue; }
+    #uploadBox { padding: 20px; border: 1px solid #ccc; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <h2>File Storage</h2>
+
+  <div id="uploadBox">
+    <input type="file" id="fileInput" />
+    <button onclick="uploadFile()">Upload</button>
+    <p id="status"></p>
+  </div>
+
+  <h3>Danh sách file</h3>
+  <div id="fileList"></div>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+    const SUPABASE_URL = "https://bvqaqivdbqdofnrpijju.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Kbd0rO2-W_KfW6xuraqKhg_wrbWgddG";
+    const BUCKET = "files";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function uploadFile() {
+      const fileInput = document.getElementById("fileInput");
+      const status = document.getElementById("status");
+
+      if (!fileInput.files.length) {
+        status.innerText = "Chưa chọn file.";
+        return;
+      }
+
+      const file = fileInput.files[0];
+      status.innerText = "Đang upload...";
+
+      const { error } = await supabase.storage.from(BUCKET).upload(file.name, file, { upsert: true });
+
+      if (error) {
+        status.innerText = "Lỗi upload: " + error.message;
+      } else {
+        status.innerText = "Upload thành công!";
+        listFiles();
+      }
+    }
+
+    async function listFiles() {
+      const fileListDiv = document.getElementById("fileList");
+      fileListDiv.innerHTML = "Đang tải...";
+
+      const { data, error } = await supabase.storage.from(BUCKET).list();
+
+      if (error) {
+        fileListDiv.innerText = "Lỗi tải danh sách.";
+        return;
+      }
+
+      fileListDiv.innerHTML = "";
+
+      data.forEach(file => {
+        const url = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${file.name}`;
+        fileListDiv.innerHTML += `<a href="${url}" target="_blank">${file.name}</a>`;
+      });
+    }
+
+    listFiles();
+    window.uploadFile = uploadFile;
+  </script>
+</body>
+</html>
